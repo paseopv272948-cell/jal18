@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asamblea de Circuito</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Pantalla Principal */
+        .main-screen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .imagen-asamblea {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 30px;
+            object-fit: cover;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            display: block;
+        }
+
+        .imagen-asamblea.hidden {
+            display: none;
+        }
+
+        .tipo-evento {
+            font-size: 1.8rem;
+            color: #2596be;
+            margin-bottom: 20px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .tema-asamblea {
+            font-size: 2.5rem;
+            color: #2596be;
+            margin-bottom: 25px;
+            font-weight: bold;
+            line-height: 1.3;
+        }
+
+        .texto-biblico {
+            font-size: 1.4rem;
+            color: #555;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+
+        .btn-ingresar {
+            background: #2596be;
+            color: white;
+            border: none;
+            padding: 18px 60px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(37, 150, 190, 0.3);
+            font-family: 'Georgia', serif;
+        }
+
+        .btn-ingresar:hover {
+            background: #1d7a9e;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 150, 190, 0.4);
+        }
+
+        /* Organigrama */
+        .organigrama {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .org-title {
+            text-align: center;
+            font-size: 2rem;
+            color: #2596be;
+            margin-bottom: 30px;
+        }
+
+        .org-level {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .dept-grid > div {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .org-row {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .org-card {
+            background: #2596be;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 180px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .org-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .org-card.supervisor {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .org-card.supervisor-circuito {
+            background: linear-gradient(135deg, #2596be 0%, #1d7a9e 100%);
+        }
+
+        .org-card.supervisor-asamblea {
+            background: #87CEEB;
+            color: #333;
+        }
+
+        .org-card.supervisor-aux {
+            background: #FFB347;
+            color: #333;
+        }
+
+        .org-card.azul {
+            background: #87CEEB;
+            color: #333;
+        }
+
+        .org-card.naranja {
+            background: #FFB347;
+            color: #333;
+        }
+
+        .org-card.oficina {
+            background: #6c757d;
+        }
+
+        .dept-super {
+            font-size: 0.85rem;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        /* Departamento */
+        .dept-screen {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .dept-title {
+            text-align: center;
+            font-size: 2rem;
+            color: #2596be;
+            margin-bottom: 30px;
+        }
+
+        .person-card {
+            background: #f8f9fa;
+            border-left: 4px solid #2596be;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .person-card:hover {
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            transform: translateX(5px);
+        }
+
+        .person-name {
+            font-size: 1.3rem;
+            color: #2596be;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .person-role {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .person-info {
+            font-size: 0.95rem;
+            color: #555;
+            margin: 5px 0;
+        }
+
+        .contact-links {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .contact-link {
+            background: #2596be;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .contact-link:hover {
+            background: #1d7a9e;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-close {
+            float: right;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .password-input {
+            padding: 12px 20px;
+            font-size: 1rem;
+            border: 2px solid #2596be;
+            border-radius: 25px;
+            width: 100%;
+            max-width: 250px;
+        }
+
+        /* Información Importante */
+        .info-screen {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .avisos-section, .mapa-section, .docs-section {
+            margin: 30px 0;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            color: #2596be;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #2596be;
+            padding-bottom: 10px;
+        }
+
+        .aviso-card {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+
+        .aviso-fecha {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .mapa-img {
+            width: 100%;
+            max-width: 800px;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.2);
+        }
+
+        .doc-link {
+            display: block;
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #2596be;
+            transition: all 0.3s;
+            border-left: 4px solid #2596be;
+        }
+
+        .doc-link:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        /* Botones de navegación */
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            padding: 20px 0;
+        }
+
+        .btn {
+            background: #2596be;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            font-family: 'Georgia', serif;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .btn:hover {
+            background: #1d7a9e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Configuración */
+        .config-screen {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .config-form {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin: 20px 0;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Georgia', serif;
+            text-align: center;
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #2596be;
+        }
+
+        @media (max-width: 768px) {
+            .tipo-evento {
+                font-size: 1.4rem;
+            }
+            
+            .tema-asamblea {
+                font-size: 1.8rem;
+            }
+            
+            .texto-biblico {
+                font-size: 1.1rem;
+            }
+
+            .imagen-asamblea {
+                width: 250px;
+                height: 250px;
+            }
+            
+            .org-row {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .org-card {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .dept-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+
+            .dept-grid > div {
+                gap: 15px;
+            }
+
+            .org-level-mobile {
+                display: block !important;
+            }
+
+            .org-level-desktop {
+                display: none !important;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .org-level-mobile {
+                display: none !important;
+            }
+
+            .org-level-desktop {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Pantalla Principal -->
+        <div id="mainScreen" class="screen active main-screen">
+            <img id="imagenAsamblea" class="imagen-asamblea hidden" alt="Imagen de la Asamblea">
+            <div class="tipo-evento" id="tipoEvento">Cargando...</div>
+            <div class="tema-asamblea" id="temaAsamblea">Cargando...</div>
+            <div class="texto-biblico" id="textoBiblico">Cargando...</div>
+            <button class="btn-ingresar" onclick="mostrarOrganigrama()">Ingresar</button>
+        </div>
+
+        <!-- Organigrama -->
+        <div id="orgScreen" class="screen organigrama">
+            <h1 class="org-title">Organigrama</h1>
+            
+            <!-- Vista Desktop -->
+            <div class="org-level-desktop">
+                <div class="org-level">
+                    <div class="org-row">
+                        <div class="org-card supervisor supervisor-circuito" onclick="mostrarContacto('superintendente_circuito')">
+                            <div>Superintendente de Circuito</div>
+                        </div>
+                    </div>
+                    <div class="org-row" style="margin-top: 15px;">
+                        <div class="org-card oficina" onclick="mostrarOficina()">
+                            <div>Oficina</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="org-level">
+                    <div class="org-row">
+                        <div class="org-card supervisor supervisor-asamblea" onclick="mostrarContacto('superintendente_asamblea')">
+                            <div>Superintendente de Asamblea</div>
+                        </div>
+                        <div class="org-card supervisor supervisor-aux" onclick="mostrarContacto('superintendente_aux')">
+                            <div>Superintendente Aux. de Asamblea</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="org-level">
+                    <h3 style="text-align: center; color: #2596be; margin-bottom: 15px;">Departamentos</h3>
+                    <div class="dept-grid">
+                        <div>
+                            <div class="org-card azul" onclick="mostrarDepartamento('Acomodadores')">
+                                <div>Acomodadores</div>
+                                <div class="dept-super" id="super-Acomodadores"></div>
+                            </div>
+                            <div class="org-card azul" onclick="mostrarDepartamento('Limpieza')">
+                                <div>Limpieza</div>
+                                <div class="dept-super" id="super-Limpieza"></div>
+                            </div>
+                            <div class="org-card azul" onclick="mostrarDepartamento('Primeros Auxilios')">
+                                <div>Primeros Auxilios</div>
+                                <div class="dept-super" id="super-Primeros Auxilios"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="org-card azul" onclick="mostrarDepartamento('Contabilidad')">
+                                <div>Contabilidad</div>
+                                <div class="dept-super" id="super-Contabilidad"></div>
+                            </div>
+                            <div class="org-card azul" onclick="mostrarDepartamento('Estacionamiento')">
+                                <div>Estacionamiento</div>
+                                <div class="dept-super" id="super-Estacionamiento"></div>
+                            </div>
+                            <div class="org-card azul" onclick="mostrarDepartamento('Seguridad')">
+                                <div>Seguridad</div>
+                                <div class="dept-super" id="super-Seguridad"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="org-card naranja" onclick="mostrarDepartamento('Audio y Video')">
+                                <div>Audio y Video</div>
+                                <div class="dept-super" id="super-Audio y Video"></div>
+                            </div>
+                            <div class="org-card naranja" onclick="mostrarDepartamento('Instalación')">
+                                <div>Instalación</div>
+                                <div class="dept-super" id="super-Instalación"></div>
+                            </div>
+                            <div class="org-card naranja" onclick="mostrarDepartamento('Agua Potable')">
+                                <div>Agua Potable</div>
+                                <div class="dept-super" id="super-Agua Potable"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="org-card naranja" onclick="mostrarDepartamento('Bautismo')">
+                                <div>Bautismo</div>
+                                <div class="dept-super" id="super-Bautismo"></div>
+                            </div>
+                            <div class="org-card naranja" onclick="mostrarDepartamento('Objetos Perdidos y Guardarropa')">
+                                <div>Objetos Perdidos y Guardarropa</div>
+                                <div class="dept-super" id="super-Objetos Perdidos y Guardarropa"></div>
+                            </div>
+                            <div class="org-card naranja" onclick="mostrarDepartamento('Transporte y Materiales')">
+                                <div>Transporte y Materiales</div>
+                                <div class="dept-super" id="super-Transporte y Materiales"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vista Móvil -->
+            <div class="org-level-mobile">
+                <div class="org-level">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; max-width: 500px; margin: 0 auto;">
+                        <div class="org-card supervisor supervisor-circuito" onclick="mostrarContacto('superintendente_circuito')">
+                            <div>Superintendente de Circuito</div>
+                        </div>
+                        <div class="org-card oficina" onclick="mostrarOficina()">
+                            <div>Oficina</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="org-level" style="margin-top: 30px;">
+                    <div class="org-card supervisor supervisor-asamblea" style="max-width: 300px; margin: 0 auto;" onclick="mostrarContacto('superintendente_asamblea')">
+                        <div>Superintendente de Asamblea</div>
+                    </div>
+                </div>
+
+                <div class="org-level">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 500px; margin: 20px auto;">
+                        <div class="org-card azul" onclick="mostrarDepartamento('Acomodadores')">
+                            <div>Acomodadores</div>
+                            <div class="dept-super" id="super-Acomodadores-mobile"></div>
+                        </div>
+                        <div class="org-card azul" onclick="mostrarDepartamento('Contabilidad')">
+                            <div>Contabilidad</div>
+                            <div class="dept-super" id="super-Contabilidad-mobile"></div>
+                        </div>
+                        <div class="org-card azul" onclick="mostrarDepartamento('Limpieza')">
+                            <div>Limpieza</div>
+                            <div class="dept-super" id="super-Limpieza-mobile"></div>
+                        </div>
+                        <div class="org-card azul" onclick="mostrarDepartamento('Estacionamiento')">
+                            <div>Estacionamiento</div>
+                            <div class="dept-super" id="super-Estacionamiento-mobile"></div>
+                        </div>
+                        <div class="org-card azul" onclick="mostrarDepartamento('Primeros Auxilios')">
+                            <div>Primeros Auxilios</div>
+                            <div class="dept-super" id="super-Primeros Auxilios-mobile"></div>
+                        </div>
+                        <div class="org-card azul" onclick="mostrarDepartamento('Seguridad')">
+                            <div>Seguridad</div>
+                            <div class="dept-super" id="super-Seguridad-mobile"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="org-level" style="margin-top: 30px;">
+                    <div class="org-card supervisor supervisor-aux" style="max-width: 300px; margin: 0 auto;" onclick="mostrarContacto('superintendente_aux')">
+                        <div>Superintendente Aux. de Asamblea</div>
+                    </div>
+                </div>
+
+                <div class="org-level">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 500px; margin: 20px auto;">
+                        <div class="org-card naranja" onclick="mostrarDepartamento('Audio y Video')">
+                            <div>Audio y Video</div>
+                            <div class="dept-super" id="super-Audio y Video-mobile"></div>
+                        </div>
+                        <div class="org-card naranja" onclick="mostrarDepartamento('Bautismo')">
+                            <div>Bautismo</div>
+                            <div class="dept-super" id="super-Bautismo-mobile"></div>
+                        </div>
+                        <div class="org-card naranja" onclick="mostrarDepartamento('Instalación')">
+                            <div>Instalación</div>
+                            <div class="dept-super" id="super-Instalación-mobile"></div>
+                        </div>
+                        <div class="org-card naranja" onclick="mostrarDepartamento('Objetos Perdidos y Guardarropa')">
+                            <div>Objetos Perdidos y Guardarropa</div>
+                            <div class="dept-super" id="super-Objetos Perdidos y Guardarropa-mobile"></div>
+                        </div>
+                        <div class="org-card naranja" onclick="mostrarDepartamento('Agua Potable')">
+                            <div>Agua Potable</div>
+                            <div class="dept-super" id="super-Agua Potable-mobile"></div>
+                        </div>
+                        <div class="org-card naranja" onclick="mostrarDepartamento('Transporte y Materiales')">
+                            <div>Transporte y Materiales</div>
+                            <div class="dept-super" id="super-Transporte y Materiales-mobile"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn" onclick="mostrarInformacion()">Información Importante y Mapa</button>
+                <button class="btn btn-secondary" onclick="volverInicio()">Volver al Inicio</button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Departamento -->
+        <div id="deptScreen" class="screen dept-screen">
+            <h1 class="dept-title" id="deptTitle">Departamento</h1>
+            <div id="deptContent"></div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="mostrarOrganigrama()">Volver</button>
+            </div>
+        </div>
+
+        <!-- Información Importante -->
+        <div id="infoScreen" class="screen info-screen">
+            <h1 class="org-title">Información Importante</h1>
+            
+            <div class="avisos-section">
+                <h2 class="section-title">Avisos</h2>
+                <div id="avisosContent"></div>
+            </div>
+
+            <div class="mapa-section">
+                <h2 class="section-title">Mapa del Evento</h2>
+                <img id="mapaImg" class="mapa-img" alt="Mapa del evento" style="display:none;">
+            </div>
+
+            <div class="docs-section">
+                <h2 class="section-title">Documentos</h2>
+                <div id="docsContent"></div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn" onclick="mostrarModalPassword()">⚙️ Configuración</button>
+                <button class="btn btn-secondary" onclick="mostrarOrganigrama()">Volver</button>
+            </div>
+        </div>
+
+        <!-- Configuración -->
+        <div id="configScreen" class="screen config-screen">
+            <h1 class="org-title">Configuración</h1>
+            
+            <div class="config-form">
+                <div class="form-group">
+                    <input type="text" id="configTipo" class="form-input" placeholder="Tipo de Evento">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="configTema" class="form-input" placeholder="Tema de la Asamblea">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="configTexto" class="form-input" placeholder="Texto Bíblico">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="configMapa" class="form-input" placeholder="URL del Mapa">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="configImagen" class="form-input" placeholder="URL de la Imagen de la Asamblea">
+                </div>
+                <div class="form-group">
+                    <input type="password" id="configPassword" class="form-input" placeholder="Nueva Contraseña (opcional)">
+                </div>
+                
+                <h3 style="color: #2596be; margin: 30px 0 15px;">Agregar Aviso</h3>
+                <div class="form-group">
+                    <textarea id="nuevoAviso" class="form-textarea" placeholder="Detalle del aviso"></textarea>
+                </div>
+                <button class="btn" onclick="agregarAviso()">Agregar Aviso</button>
+
+                <h3 style="color: #2596be; margin: 30px 0 15px;">Agregar Documento</h3>
+                <div class="form-group">
+                    <input type="text" id="docNombre" class="form-input" placeholder="Nombre del Documento">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="docURL" class="form-input" placeholder="URL del Documento">
+                </div>
+                <div class="form-group">
+                    <textarea id="docDesc" class="form-textarea" placeholder="Descripción (opcional)"></textarea>
+                </div>
+                <button class="btn" onclick="agregarDocumento()">Agregar Documento</button>
+
+                <div class="nav-buttons">
+                    <button class="btn" onclick="guardarConfiguracion()">Guardar Cambios</button>
+                    <button class="btn btn-secondary" onclick="volverInicio()">Volver</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para contactos -->
+    <div id="contactModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="cerrarModal()">&times;</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- Modal para password de configuración -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="cerrarModalPassword()">&times;</span>
+            <h2 style="color: #2596be; margin-bottom: 20px; text-align: center;">Acceso a Configuración</h2>
+            <div style="text-align: center;">
+                <input type="password" id="passwordModalInput" class="password-input" placeholder="Contraseña" style="display: block; margin: 20px auto;">
+                <button class="btn" onclick="verificarPassword()">Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // IMPORTANTE: Reemplaza estos valores con tu URL y clave anónima de Supabase
+        const SUPABASE_URL = 'https://xqgfwmcmzyfclluhyeck.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhxZ2Z3bWNtenlmY2xsdWh5ZWNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ5NzI0MjAsImV4cCI6MjA4MDU0ODQyMH0.3DOLue76eKgSun1fkcg7dmykFxibJqujpQalEWmPIlo';
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Cargar datos iniciales
+        async function cargarDatosIniciales() {
+            try {
+                const { data, error } = await supabase
+                    .from('configuracion_asamblea')
+                    .select('*')
+                    .eq('id', 1)
+                    .single();
+
+                if (error) throw error;
+
+                if (data) {
+                    document.getElementById('tipoEvento').textContent = data.tipo_evento;
+                    document.getElementById('temaAsamblea').textContent = data.tema_asamblea;
+                    document.getElementById('textoBiblico').textContent = data.texto_biblico;
+                    
+                    const imgElement = document.getElementById('imagenAsamblea');
+                    if (data.url_imagen_asamblea && data.url_imagen_asamblea.trim()) {
+                        imgElement.src = data.url_imagen_asamblea;
+                        imgElement.classList.remove('hidden');
+                        imgElement.onerror = function() {
+                            this.classList.add('hidden');
+                            console.log('Error al cargar la imagen');
+                        };
+                    } else {
+                        imgElement.classList.add('hidden');
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function cargarSupers() {
+            const departamentos = [
+                'Acomodadores', 'Contabilidad', 'Limpieza', 'Estacionamiento', 
+                'Primeros Auxilios', 'Seguridad', 'Audio y Video', 'Bautismo', 
+                'Instalación', 'Objetos Perdidos y Guardarropa', 'Agua Potable', 
+                'Transporte y Materiales'
+            ];
+
+            for (const dept of departamentos) {
+                const { data } = await supabase
+                    .from('personal_departamentos')
+                    .select('nombre')
+                    .eq('departamento', dept)
+                    .eq('responsabilidad', 'Superintendente')
+                    .single();
+
+                if (data) {
+                    const elem = document.getElementById(`super-${dept}`);
+                    if (elem) elem.textContent = data.nombre;
+                    
+                    const elemMobile = document.getElementById(`super-${dept}-mobile`);
+                    if (elemMobile) elemMobile.textContent = data.nombre;
+                }
+            }
+        }
+
+        function mostrarPantalla(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function mostrarOrganigrama() {
+            cargarSupers();
+            mostrarPantalla('orgScreen');
+        }
+
+        function volverInicio() {
+            mostrarPantalla('mainScreen');
+        }
+
+        async function mostrarContacto(cargo) {
+            try {
+                const { data, error } = await supabase
+                    .from('liderazgo')
+                    .select('*')
+                    .eq('cargo', cargo)
+                    .single();
+
+                if (error) throw error;
+
+                let html = `
+                    <h2 style="color: #2596be; margin-bottom: 20px;">${data.nombre}</h2>
+                    <p style="margin: 10px 0;"><strong>Congregación:</strong> ${data.congregacion || 'N/A'}</p>
+                    <p style="margin: 10px 0;"><strong>Correo:</strong> ${data.correo || 'N/A'}</p>
+                    <p style="margin: 10px 0;"><strong>Teléfono:</strong> ${data.telefono || 'N/A'}</p>
+                    <div style="margin-top: 20px;">
+                `;
+
+                if (data.correo) {
+                    html += `<a href="mailto:${data.correo}" class="contact-link">Enviar Correo</a>`;
+                }
+                if (data.telefono) {
+                    html += `<a href="tel:${data.telefono}" class="contact-link">Llamar</a>`;
+                    html += `<a href="https://wa.me/${data.telefono.replace(/\D/g, '')}" class="contact-link">WhatsApp</a>`;
+                }
+
+                html += `</div>`;
+
+                document.getElementById('modalContent').innerHTML = html;
+                document.getElementById('contactModal').classList.add('active');
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function mostrarOficina() {
+            try {
+                const { data, error } = await supabase
+                    .from('oficina')
+                    .select('*');
+
+                if (error) throw error;
+
+                let html = '<h2 style="color: #2596be; margin-bottom: 20px;">Personal de Oficina</h2>';
+                
+                if (data && data.length > 0) {
+                    data.forEach(persona => {
+                        html += `
+                            <div style="background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #2596be;">
+                                <div style="font-size: 1.2rem; color: #2596be; font-weight: bold;">${persona.nombre}</div>
+                                ${persona.puesto ? `<div style="color: #666; margin: 5px 0;">${persona.puesto}</div>` : ''}
+                                <div style="margin: 5px 0;">Congregación: ${persona.congregacion || 'N/A'}</div>
+                                <div style="margin: 5px 0;">Correo: ${persona.correo || 'N/A'}</div>
+                                <div style="margin: 5px 0;">Teléfono: ${persona.telefono || 'N/A'}</div>
+                                <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+                        `;
+
+                        if (persona.correo) {
+                            html += `<a href="mailto:${persona.correo}" class="contact-link">📧 Correo</a>`;
+                        }
+                        if (persona.telefono) {
+                            html += `<a href="tel:${persona.telefono}" class="contact-link">📞 Llamar</a>`;
+                            html += `<a href="https://wa.me/${persona.telefono.replace(/\D/g, '')}" class="contact-link">💬 WhatsApp</a>`;
+                        }
+
+                        html += `</div></div>`;
+                    });
+                } else {
+                    html += '<p>No hay personal registrado en la oficina.</p>';
+                }
+
+                document.getElementById('modalContent').innerHTML = html;
+                document.getElementById('contactModal').classList.add('active');
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function mostrarDepartamento(departamento) {
+            try {
+                const { data, error } = await supabase
+                    .from('personal_departamentos')
+                    .select('*')
+                    .eq('departamento', departamento)
+                    .order('orden', { ascending: true });
+
+                if (error) throw error;
+
+                document.getElementById('deptTitle').textContent = departamento;
+                
+                let html = '';
+                data.forEach(persona => {
+                    html += `
+                        <div class="person-card">
+                            <div class="person-name">${persona.nombre}</div>
+                            <div class="person-role">${persona.responsabilidad}</div>
+                            <div class="person-info">Congregación: ${persona.congregacion || 'N/A'}</div>
+                            <div class="person-info">Correo: ${persona.correo || 'N/A'}</div>
+                            <div class="person-info">Teléfono: ${persona.telefono || 'N/A'}</div>
+                            <div class="contact-links">
+                    `;
+
+                    if (persona.correo) {
+                        html += `<a href="mailto:${persona.correo}" class="contact-link">📧 Correo</a>`;
+                    }
+                    if (persona.telefono) {
+                        html += `<a href="tel:${persona.telefono}" class="contact-link">📞 Llamar</a>`;
+                        html += `<a href="https://wa.me/${persona.telefono.replace(/\D/g, '')}" class="contact-link">💬 WhatsApp</a>`;
+                    }
+
+                    html += `</div></div>`;
+                });
+
+                document.getElementById('deptContent').innerHTML = html;
+                mostrarPantalla('deptScreen');
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function mostrarInformacion() {
+            try {
+                const { data: avisos } = await supabase
+                    .from('avisos')
+                    .select('*')
+                    .eq('activo', true)
+                    .order('fecha_creacion', { ascending: false });
+
+                let avisosHtml = '';
+                if (avisos && avisos.length > 0) {
+                    avisos.forEach(aviso => {
+                        const fecha = new Date(aviso.fecha_creacion).toLocaleDateString('es-ES');
+                        avisosHtml += `
+                            <div class="aviso-card">
+                                <div class="aviso-fecha">${fecha}</div>
+                                <div>${aviso.detalle}</div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    avisosHtml = '<p>No hay avisos disponibles.</p>';
+                }
+                document.getElementById('avisosContent').innerHTML = avisosHtml;
+
+                const { data: config } = await supabase
+                    .from('configuracion_asamblea')
+                    .select('url_mapa')
+                    .eq('id', 1)
+                    .single();
+
+                if (config && config.url_mapa) {
+                    document.getElementById('mapaImg').src = config.url_mapa;
+                    document.getElementById('mapaImg').style.display = 'block';
+                } else {
+                    document.getElementById('mapaImg').style.display = 'none';
+                }
+
+                const { data: docs } = await supabase
+                    .from('documentos')
+                    .select('*')
+                    .eq('activo', true)
+                    .order('fecha_subida', { ascending: false });
+
+                let docsHtml = '';
+                if (docs && docs.length > 0) {
+                    docs.forEach(doc => {
+                        docsHtml += `
+                            <a href="${doc.url_documento}" target="_blank" class="doc-link">
+                                <strong>${doc.nombre_archivo}</strong>
+                                ${doc.descripcion ? '<br><small>' + doc.descripcion + '</small>' : ''}
+                            </a>
+                        `;
+                    });
+                } else {
+                    docsHtml = '<p>No hay documentos disponibles.</p>';
+                }
+                document.getElementById('docsContent').innerHTML = docsHtml;
+
+                mostrarPantalla('infoScreen');
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function mostrarModalPassword() {
+            document.getElementById('passwordModal').classList.add('active');
+            document.getElementById('passwordModalInput').value = '';
+            document.getElementById('passwordModalInput').focus();
+        }
+
+        function cerrarModalPassword() {
+            document.getElementById('passwordModal').classList.remove('active');
+        }
+
+        async function verificarPassword() {
+            const password = document.getElementById('passwordModalInput').value;
+            
+            try {
+                const { data, error } = await supabase
+                    .from('configuracion_asamblea')
+                    .select('contrasena')
+                    .eq('id', 1)
+                    .single();
+
+                if (error) throw error;
+
+                if (data && password === data.contrasena) {
+                    cerrarModalPassword();
+                    await cargarConfiguracion();
+                    mostrarPantalla('configScreen');
+                } else {
+                    alert('Contraseña incorrecta');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al verificar contraseña');
+            }
+        }
+
+        async function cargarConfiguracion() {
+            try {
+                const { data, error } = await supabase
+                    .from('configuracion_asamblea')
+                    .select('*')
+                    .eq('id', 1)
+                    .single();
+
+                if (error) throw error;
+
+                if (data) {
+                    document.getElementById('configTipo').value = data.tipo_evento;
+                    document.getElementById('configTema').value = data.tema_asamblea;
+                    document.getElementById('configTexto').value = data.texto_biblico;
+                    document.getElementById('configMapa').value = data.url_mapa || '';
+                    document.getElementById('configImagen').value = data.url_imagen_asamblea || '';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function guardarConfiguracion() {
+            try {
+                const updates = {
+                    tipo_evento: document.getElementById('configTipo').value,
+                    tema_asamblea: document.getElementById('configTema').value,
+                    texto_biblico: document.getElementById('configTexto').value,
+                    url_mapa: document.getElementById('configMapa').value || null,
+                    url_imagen_asamblea: document.getElementById('configImagen').value || null,
+                    updated_at: new Date().toISOString()
+                };
+
+                const newPassword = document.getElementById('configPassword').value;
+                if (newPassword && newPassword.trim()) {
+                    updates.contrasena = newPassword;
+                }
+
+                const { error } = await supabase
+                    .from('configuracion_asamblea')
+                    .update(updates)
+                    .eq('id', 1);
+
+                if (error) throw error;
+
+                alert('Configuración guardada exitosamente');
+                await cargarDatosIniciales();
+                volverInicio();
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al guardar configuración: ' + error.message);
+            }
+        }
+
+        async function agregarAviso() {
+            const detalle = document.getElementById('nuevoAviso').value;
+            
+            if (!detalle.trim()) {
+                alert('Por favor ingresa el detalle del aviso');
+                return;
+            }
+
+            try {
+                const { error } = await supabase
+                    .from('avisos')
+                    .insert([{ detalle: detalle }]);
+
+                if (error) throw error;
+
+                alert('Aviso agregado exitosamente');
+                document.getElementById('nuevoAviso').value = '';
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al agregar aviso');
+            }
+        }
+
+        async function agregarDocumento() {
+            const nombre = document.getElementById('docNombre').value;
+            const url = document.getElementById('docURL').value;
+            const descripcion = document.getElementById('docDesc').value;
+
+            if (!nombre.trim() || !url.trim()) {
+                alert('Por favor ingresa el nombre y URL del documento');
+                return;
+            }
+
+            try {
+                const { error } = await supabase
+                    .from('documentos')
+                    .insert([{
+                        nombre_archivo: nombre,
+                        url_documento: url,
+                        descripcion: descripcion
+                    }]);
+
+                if (error) throw error;
+
+                alert('Documento agregado exitosamente');
+                document.getElementById('docNombre').value = '';
+                document.getElementById('docURL').value = '';
+                document.getElementById('docDesc').value = '';
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al agregar documento');
+            }
+        }
+
+        function cerrarModal() {
+            document.getElementById('contactModal').classList.remove('active');
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('contactModal');
+            const passwordModal = document.getElementById('passwordModal');
+            if (event.target === modal) {
+                cerrarModal();
+            }
+            if (event.target === passwordModal) {
+                cerrarModalPassword();
+            }
+        }
+
+        cargarDatosIniciales();
+    </script>
+</body>
+</html>
